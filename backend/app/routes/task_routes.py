@@ -9,16 +9,11 @@ from app.controllers.task_controller import (
     update_task_controller,
 )
 
-router = APIRouter(prefix="/tasks", tags=["tasks"])
+router = APIRouter(prefix="/tasks")
 
 
 @router.post("")
-def add_task(
-    body: dict = Body(
-        ...,
-        example={"title": "Buy groceries", "description": "Milk and bread", "completed": False},
-    )
-) -> JSONResponse:
+def add_task(body: dict = Body(...)) -> JSONResponse:
     return add_task_controller(body)
 
 
@@ -33,10 +28,7 @@ def get_task(task_id: str) -> JSONResponse:
 
 
 @router.patch("/{task_id}")
-def update_task(
-    task_id: str,
-    body: dict = Body(..., example={"completed": True}),
-) -> JSONResponse:
+def update_task(task_id: str, body: dict = Body(...)) -> JSONResponse:
     return update_task_controller(task_id, body)
 
 

@@ -1,10 +1,17 @@
 from bson import ObjectId
 from bson.errors import InvalidId
-from pymongo import MongoClient
+from pymongo import MongoClient, ReturnDocument
 
-from app.config.settings import MONGODB_DB_NAME, MONGODB_URI
+from app.config.settings import MONGODB_URI
 
-tasks_collection = MongoClient(MONGODB_URI)[MONGODB_DB_NAME]["tasks"]
+tasks_collection = MongoClient(MONGODB_URI)["task"]["tasks"]
+
+
+def to_object_id(task_id: str):
+    try:
+        return ObjectId(task_id)
+    except InvalidId:
+        return None
 
 
 def format_task(doc: dict) -> dict:
@@ -17,9 +24,8 @@ def format_task(doc: dict) -> dict:
 
 
 def insert_task(task: dict) -> dict:
-    result = tasks_collection.insert_one(task)
-    saved = tasks_collection.find_one({"_id": result.inserted_id})
-    return format_task(saved)
+    tasks_collection.insert_one(task)
+    return format_task(task)
 
 
 def get_all_tasks() -> list:
@@ -27,38 +33,27 @@ def get_all_tasks() -> list:
 
 
 def get_task_by_id(task_id: str):
-    try:
-        oid = ObjectId(task_id)
-    except (InvalidId, TypeError):
-        return None
-
-    doc = tasks_collection.find_one({"_id": oid})
-    if doc is None:
-        return None
-    return format_task(doc)
+    oid = to_object_id(task_id)
+    doc = tasks_collection.find_one({"_id": oid}) if oid else None
+    return format_task(doc) if doc else None
 
 
-def update_task_by_id(task_id: str, updates: dict):
-    try:
-        oid = ObjectId(task_id)
-    except (InvalidId, TypeError):
+def update_task_by_id(task_id: str, updates: dict): 
+    oid = to_object_id(task_id)
+    if not oid:
         return None
 
-    result = tasks_collection.update_one({"_id": oid}, {"$set": updates})
-    if result.matched_count == 0:
-        return None
-
-    doc = tasks_collection.find_one({"_id": oid})
-    if doc is None:
-        return None
-    return format_task(doc)
+    doc = tasks_collection.find_one_and_update(
+        {"_id": oid},
+        {"$set": updates},
+        return_document=ReturnDocument.AFTER,
+    )
+    return format_task(doc) if doc else None
 
 
 def delete_task_by_id(task_id: str) -> bool:
-    try:
-        oid = ObjectId(task_id)
-    except (InvalidId, TypeError):
+    oid = to_object_id(task_id)
+    if not oid:
         return False
 
-    result = tasks_collection.delete_one({"_id": oid})
-    return result.deleted_count == 1
+    return tasks_collection.delete_one({"_id": oid}).deleted_count == 1

@@ -6,10 +6,7 @@ load_dotenv()
 
 from app.routes.task_routes import router as task_router  # noqa: E402
 
-app = FastAPI(
-    docs_url="/docs",
-    redoc_url=None,
-)
+app = FastAPI()
 
 
 @app.get("/health")
