@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Body
 from fastapi.responses import JSONResponse
 
-from app.controllers.task_controller import (
+from ..controllers.task_controller import (
     add_task_controller,
     delete_task_controller,
     get_all_tasks_controller,
