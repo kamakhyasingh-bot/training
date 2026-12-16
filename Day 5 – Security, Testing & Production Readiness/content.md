@@ -169,3 +169,10 @@ Golden Rule: Containers connect using their service name (@db:5432), never local
 -   **Situations:**
 
     -   *The server is running, but the database connection pool is exhausted:* `/healthz` still returns `200`, so the container isn't pointlessly rebooted, but `/readyz` returns `503`, telling the load balancer to route traffic to healthy instances while alerts fire.
+
+
+
+
+
+
+    git stash oyyu
