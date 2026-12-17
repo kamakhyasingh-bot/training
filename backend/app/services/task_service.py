@@ -1,3 +1,6 @@
+import json
+
+from app.config.settings import redis_client
 from app.models.task import (
     delete_task_by_id,
     get_all_tasks,
@@ -5,6 +8,8 @@ from app.models.task import (
     insert_task,
     update_task_by_id,
 )
+
+ALL_TASKS_KEY = "tasks:all"
 
 
 def add_task_service(data: dict):
@@ -25,15 +30,35 @@ def add_task_service(data: dict):
         "description": description.strip(),
         "completed": completed,
     }
-    return insert_task(task), None
+    new_task = insert_task(task)
+    redis_client.delete(ALL_TASKS_KEY)
+    return new_task, None
 
 
 def get_all_tasks_service() -> list:
-    return get_all_tasks()
+    cached = redis_client.get(ALL_TASKS_KEY)
+    if cached is not None:
+        return json.loads(cached)
+
+    tasks = get_all_tasks()
+    raw = json.dumps(tasks, default=str)
+    redis_client.setex(ALL_TASKS_KEY, 60, raw)
+    return json.loads(raw)
 
 
 def get_task_service(task_id: str):
-    return get_task_by_id(task_id)
+    key = f"tasks:{task_id}"
+    cached = redis_client.get(key)
+    if cached is not None:
+        return json.loads(cached)
+
+    task = get_task_by_id(task_id)
+    if not task:
+        return None
+
+    raw = json.dumps(task, default=str)
+    redis_client.setex(key, 60, raw)
+    return json.loads(raw)
 
 
 def update_task_service(task_id: str, data: dict):
@@ -64,8 +89,12 @@ def update_task_service(task_id: str, data: dict):
     if not updated_task:
         return None, "Task not found"
 
+    redis_client.delete(ALL_TASKS_KEY, f"tasks:{task_id}")
     return updated_task, None
 
 
 def delete_task_service(task_id: str) -> bool:
-    return delete_task_by_id(task_id)
+    deleted = delete_task_by_id(task_id)
+    if deleted:
+        redis_client.delete(ALL_TASKS_KEY, f"tasks:{task_id}")
+    return deleted
